@@ -25,7 +25,7 @@ class PortfolioSeeder extends Seeder
     {
         $phone = config('portfolio.contact.phone');
 
-        Profile::create([
+        Profile::firstOrCreate([], [
             'full_name' => 'Muhammad Faisal Hanief',
             'headline' => 'Informatics Student | Web & Mobile Developer',
             'bio' => implode("\n\n", [
@@ -68,104 +68,123 @@ class PortfolioSeeder extends Seeder
         ];
 
         foreach ($data as [$name, $category, $icon]) {
-            $skills[$name] = Skill::create([
-                'name' => $name,
-                'category' => $category,
-                'icon' => $icon,
-            ]);
+            $skills[$name] = Skill::firstOrCreate(
+                ['name' => $name],
+                [
+                    'category' => $category,
+                    'icon' => $icon,
+                ]
+            );
         }
 
         return $skills;
     }
 
-/** @param array<string, Skill> $skills */
-private function seedProjects(array $skills): void
-{
-    $projects = [
-        [
-            'title' => 'CleanTrip',
-            'summary' => 'A mobile directory for discovering hidden beaches in Lampung, Indonesia.',
-            'description' => 'CleanTrip is a Flutter-based tourism directory featuring beach destinations in Lampung. Users can explore destinations, search and filter beaches, save favorites, and access travel guides.',
-            'thumbnail_url' => 'images/projects/cleantrip.webp',
-            'skills' => ['Flutter', 'Dart'],
-        ],
-        [
-            'title' => 'Nusantara Journey',
-            'summary' => 'A mobile tourism marketplace and trip planner for Indonesian tourist villages.',
-            'description' => 'Nusantara Journey helps travelers discover tourist villages, explore destinations, book travel packages, and manage travel plans. Developed with Flutter and Firebase.',
-            'thumbnail_url' => 'images/projects/nusantara-journey.webp',
-            'skills' => ['Flutter', 'Dart', 'Firebase'],
-        ],
-        [
-            'title' => 'GameVault',
-            'summary' => 'A personal game collection tracker with playtime monitoring and statistics.',
-            'description' => 'GameVault allows users to organize game collections, manage wishlists, track playtime, assign ratings, monitor gaming progress, and view collection statistics.',
-            'thumbnail_url' => 'images/projects/gamevault.webp',
-            'skills' => ['Flutter', 'Dart'],
-        ],
-        [
-            'title' => 'Teknoji',
-            'summary' => 'A marketplace for buying and selling second-hand PC components and accessories.',
-            'description' => 'Teknoji is a mobile marketplace built with Flutter and Firebase. Users can browse and list second-hand PC components, save favorites, negotiate through real-time chat, and receive message notifications.',
-            'thumbnail_url' => 'images/projects/teknoji.webp',
-            'skills' => ['Flutter', 'Dart', 'Firebase'],
-        ],
-    ];
-
-    foreach ($projects as $data) {
-        $project = Project::updateOrCreate(
-            ['slug' => Str::slug($data['title'])],
+    /** @param array<string, Skill> $skills */
+    private function seedProjects(array $skills): void
+    {
+        $projects = [
             [
-                'title' => $data['title'],
-                'summary' => $data['summary'],
-                'description' => $data['description'],
-                'thumbnail_url' => $data['thumbnail_url'],
-                'is_featured' => true,
-            ]
-        );
+                'title' => 'CleanTrip',
+                'summary' => 'A mobile directory for discovering hidden beaches in Lampung, Indonesia.',
+                'description' => 'CleanTrip is a Flutter-based tourism directory featuring beach destinations in Lampung. Users can explore destinations, search and filter beaches, save favorites, and access travel guides.',
+                'thumbnail_url' => 'images/projects/cleantrip.webp',
+                'skills' => ['Flutter', 'Dart'],
+            ],
+            [
+                'title' => 'Nusantara Journey',
+                'summary' => 'A mobile tourism marketplace and trip planner for Indonesian tourist villages.',
+                'description' => 'Nusantara Journey helps travelers discover tourist villages, explore destinations, book travel packages, and manage travel plans. Developed with Flutter and Firebase.',
+                'thumbnail_url' => 'images/projects/nusantara-journey.webp',
+                'skills' => ['Flutter', 'Dart', 'Firebase'],
+            ],
+            [
+                'title' => 'GameVault',
+                'summary' => 'A personal game collection tracker with playtime monitoring and statistics.',
+                'description' => 'GameVault allows users to organize game collections, manage wishlists, track playtime, assign ratings, monitor gaming progress, and view collection statistics.',
+                'thumbnail_url' => 'images/projects/gamevault.webp',
+                'skills' => ['Flutter', 'Dart'],
+            ],
+            [
+                'title' => 'Teknoji',
+                'summary' => 'A marketplace for buying and selling second-hand PC components and accessories.',
+                'description' => 'Teknoji is a mobile marketplace built with Flutter and Firebase. Users can browse and list second-hand PC components, save favorites, negotiate through real-time chat, and receive message notifications.',
+                'thumbnail_url' => 'images/projects/teknoji.webp',
+                'skills' => ['Flutter', 'Dart', 'Firebase'],
+            ],
+        ];
 
-        $skillIds = [];
+        foreach ($projects as $data) {
+            $project = Project::firstOrCreate(
+                ['slug' => Str::slug($data['title'])],
+                [
+                    'title' => $data['title'],
+                    'summary' => $data['summary'],
+                    'description' => $data['description'],
+                    'thumbnail_url' => $data['thumbnail_url'],
+                    'is_featured' => true,
+                ]
+            );
 
-        foreach ($data['skills'] as $skillName) {
-            $skillIds[] = $skills[$skillName]->id;
+            $skillIds = [];
+
+            foreach ($data['skills'] as $skillName) {
+                $skillIds[] = $skills[$skillName]->id;
+            }
+
+            if ($project->wasRecentlyCreated) {
+                $project->skills()->sync($skillIds);
+            }
         }
-
-        $project->skills()->sync($skillIds);
     }
-}
-
 
     private function seedExperiences(): void
     {
-        Experience::create([
-            'title' => 'Informatics Student',
-            'organization' => 'Universitas Teknokrat Indonesia',
-            'type' => 'Pendidikan',
-            'start_date' => '2024-09-01',
-            'end_date' => null,
-            'is_current' => true,
-            'description' => 'Informatics Study Program (S1). Coursework includes web programming and mobile programming.',
-        ]);
+        $experiences = [
+            [
+                'title' => 'Informatics Student',
+                'organization' => 'Universitas Teknokrat Indonesia',
+                'type' => 'Pendidikan',
+                'start_date' => '2024-09-01',
+                'end_date' => null,
+                'is_current' => true,
+                'description' => 'Informatics Study Program (S1). Coursework includes web programming and mobile programming.',
+            ],
+            [
+                'title' => 'Sales & Operations Staff',
+                'organization' => 'Mega Buwana',
+                'type' => 'Kerja',
+                'start_date' => '2019-01-01',
+                'end_date' => '2024-12-31',
+                'is_current' => false,
+                'description' => 'Handled sales, customer service, stock management, goods receiving, order preparation, delivery, and transactions.',
+            ],
+            [
+                'title' => 'Member, Cleanliness and Environment Division',
+                'organization' => 'OSIS (Student Council)',
+                'type' => 'Organisasi',
+                'start_date' => '2017-01-01',
+                'end_date' => '2018-12-31',
+                'is_current' => false,
+                'description' => 'Supervised school cleanliness, organized class cleaning activities, encouraged students to keep the environment clean, and arranged cleaning duty and community service schedules.',
+            ],
+        ];
 
-        Experience::create([
-            'title' => 'Sales & Operations Staff',
-            'organization' => 'Mega Buwana',
-            'type' => 'Kerja',
-            'start_date' => '2019-01-01',
-            'end_date' => '2024-12-31',
-            'is_current' => false,
-            'description' => 'Handled sales, customer service, stock management, goods receiving, order preparation, delivery, and transactions.',
-        ]);
-
-        Experience::create([
-            'title' => 'Member, Cleanliness and Environment Division',
-            'organization' => 'OSIS (Student Council)',
-            'type' => 'Organisasi',
-            'start_date' => '2017-01-01',
-            'end_date' => '2018-12-31',
-            'is_current' => false,
-            'description' => 'Supervised school cleanliness, organized class cleaning activities, encouraged students to keep the environment clean, and arranged cleaning duty and community service schedules.',
-        ]);
+        foreach ($experiences as $data) {
+            Experience::firstOrCreate(
+                [
+                    'title' => $data['title'],
+                    'organization' => $data['organization'],
+                    'start_date' => $data['start_date'],
+                ],
+                [
+                    'type' => $data['type'],
+                    'end_date' => $data['end_date'],
+                    'is_current' => $data['is_current'],
+                    'description' => $data['description'],
+                ]
+            );
+        }
     }
 
     private function seedCertificates(): void
@@ -190,13 +209,17 @@ private function seedProjects(array $skills): void
         ];
 
         foreach ($certificates as $data) {
-            Certificate::create([
-                'title' => $data['title'],
-                'issuer' => 'DQLab',
-                'issued_date' => $data['date'],
-                'credential_url' => null,
-                'description' => null,
-            ]);
+            Certificate::firstOrCreate(
+                [
+                    'title' => $data['title'],
+                    'issuer' => 'DQLab',
+                ],
+                [
+                    'issued_date' => $data['date'],
+                    'credential_url' => null,
+                    'description' => null,
+                ]
+            );
         }
     }
 }
