@@ -16,6 +16,7 @@ class PortfolioSeeder extends Seeder
     {
         $this->seedProfile();
         $skills = $this->seedSkills();
+        $this->call(SkillLevelSeeder::class);
         $this->seedProjects($skills);
         $this->seedExperiences();
         $this->seedCertificates();
@@ -132,9 +133,8 @@ class PortfolioSeeder extends Seeder
                 $skillIds[] = $skills[$skillName]->id;
             }
 
-            if ($project->wasRecentlyCreated) {
-                $project->skills()->sync($skillIds);
-            }
+            // Tambahkan relasi skill yang belum ada tanpa menghapus relasi lama.
+            $project->skills()->syncWithoutDetaching($skillIds);
         }
     }
 

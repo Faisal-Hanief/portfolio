@@ -192,6 +192,7 @@ class PortfolioController extends Controller
             'name' => $skill->name,
             'category' => $skill->category,
             'icon_class' => $skill->icon,
+            'level' => $skill->level,
         ];
     }
 
