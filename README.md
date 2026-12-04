@@ -1,94 +1,104 @@
-# Portfolio Website
+# Portfolio REST API: Latihan 5a (GET Endpoints)
 
-Personal portfolio website of **Muhammad Faisal Hanief**, an Informatics student at Universitas Teknokrat Indonesia. Built with Laravel 12, Tailwind CSS v4, and MySQL. Skills, projects, experience, and certificates on the page are loaded from the site's own REST API.
+|             |                        |
+| ----------- | ---------------------- |
+| Nama        | Muhammad Faisal Hanief |
+| NPM         | 24312201               |
+| Kelas       | IF 24 B                |
+| Mata Kuliah | Pemrograman Web 2      |
+| Branch      | `Lat-5a_RestAPI_GET`   |
 
-> Live demo: coming soon
+API publik (read-only) untuk website portofolio pribadi, dibangun dengan Laravel 12 dan MySQL.
+Semua endpoint berada di bawah `/api/portfolio` dan dilayani oleh satu `PortfolioController`.
 
-| Desktop                                        | Mobile                                       |
-| ---------------------------------------------- | -------------------------------------------- |
-| ![Desktop view](docs/screenshots/desktop.webp) | ![Mobile view](docs/screenshots/mobile.webp) |
+## Endpoint
 
-## Features
+| Method | URL                              | Keterangan                                                  |
+| ------ | -------------------------------- | ----------------------------------------------------------- |
+| GET    | `/api/portfolio/profile`         | Profil pemilik. 404 jika data profil belum ada.             |
+| GET    | `/api/portfolio/skills`          | Semua skill, diurutkan per kategori lalu nama.              |
+| GET    | `/api/portfolio/projects`        | Semua proyek beserta skill-nya (eager loading).             |
+| GET    | `/api/portfolio/projects/{slug}` | Detail satu proyek. 404 jika slug tidak ada.                |
+| GET    | `/api/portfolio/experiences`     | Pendidikan, organisasi, dan pengalaman kerja, terbaru dulu. |
+| GET    | `/api/portfolio/certificates`    | Sertifikat, terbaru dulu.                                   |
 
-- Responsive dark design with a gradient background, intro loader, typing effect, scroll animations, and a cursor spotlight on project cards
-- Sections: Hero, About, Skills, Projects, Experience & Education (timeline), Certificates, and Contact
-- Skills, projects, experience, and certificates are loaded from a REST API (Laravel + MySQL), each with loading and error states
-- Official technology logos bundled locally from the `devicon` package (no external requests)
-- Contact form with server-side validation that saves messages to the database (rate limited)
-- Token-based admin API (Laravel Sanctum) to update the profile, manage projects, and read messages
-- Buttons for links that are not ready yet (for example LinkedIn) are shown as disabled instead of broken
+Format respons sukses:
 
-## Tech stack
+```json
+{ "status": "success", "message": "...", "data": ... }
+```
 
-Laravel 12 · PHP 8.2+ · MySQL · Tailwind CSS v4 · Vite · Vanilla JavaScript · Laravel Sanctum
+Format respons 404:
 
-## Data model
+```json
+{ "status": "error", "message": "Project not found.", "data": null }
+```
 
-Seven tables: `profiles`, `skills`, `projects`, `project_skill` (many-to-many pivot between projects and skills), `experiences`, `certificates`, and `messages`. The entity relationship diagram and table descriptions are in the [Latihan 4b branch](https://github.com/Faisal-Hanief/portfolio/tree/Lat-4b_DatabaseModel).
+Catatan desain:
 
-## API
+- Field `created_at` dan `updated_at` tidak ditampilkan.
+- Email dan nomor telepon sengaja **tidak** ditampilkan di API publik agar tidak mudah dikumpulkan bot spam. Kontak tetap bisa dilakukan lewat formulir di website.
+- Nama kolom database dipetakan ke nama kunci respons: `full_name` menjadi `name`, `headline` menjadi `title`, `photo_url` menjadi `avatar_url`, `github_url` (proyek) menjadi `repo_url`, dan `icon` menjadi `icon_class`.
 
-| Method              | Endpoint                          | Access                | Description                                              |
-| ------------------- | --------------------------------- | --------------------- | -------------------------------------------------------- |
-| GET                 | `/api/profile`                    | Public                | Profile (email and phone are not exposed)                |
-| GET                 | `/api/skills`                     | Public                | Skills grouped by category                               |
-| GET                 | `/api/projects`                   | Public                | Projects with their skills                               |
-| GET                 | `/api/projects/{slug}`            | Public                | One project                                              |
-| GET                 | `/api/experiences`                | Public                | Education, work, and organization timeline               |
-| GET                 | `/api/certificates`               | Public                | Certificates                                             |
-| GET                 | `/api/stats`                      | Public                | Project and skill counts                                 |
-| POST                | `/api/contact`                    | Public (5 per minute) | Save a contact message (name, email, subject, message)   |
-| POST                | `/api/login`                      | Public (5 per minute) | Get an admin token                                       |
-| POST                | `/api/logout`                     | Token                 | Revoke the current token                                 |
-| PATCH               | `/api/profile`                    | Token                 | Update the profile (for example the CV or LinkedIn link) |
-| POST, PATCH, DELETE | `/api/projects`                   | Token                 | Create, update, and delete projects                      |
-| GET                 | `/api/contact-messages`           | Token                 | Read contact messages                                    |
-| PATCH               | `/api/contact-messages/{id}/read` | Token                 | Mark a message as read                                   |
+## Apa itu N+1 Query Problem?
 
-Admin endpoints need an `Authorization: Bearer <token>` header. Tokens expire after one day.
+N+1 terjadi saat kita mengambil daftar data (1 query), lalu untuk setiap barisnya Laravel menjalankan
+satu query tambahan untuk mengambil relasinya (N query). Contoh: ada 4 proyek dan masing-masing punya
+skill. Tanpa `with()`, Laravel menjalankan 1 query untuk proyek, lalu 4 query lagi untuk skill, total 5.
+Kalau proyeknya 100, totalnya 101 query dan API menjadi lambat.
 
-## Getting started
+Solusinya adalah eager loading: `Project::with('skills')`. Laravel mengambil semua proyek dalam 1 query,
+lalu semua skill yang dibutuhkan dalam 1 query lagi, sehingga totalnya selalu 2 query berapa pun jumlah proyeknya.
+Pada API ini `with('skills')` dipakai di method `projects()` dan `projectDetail()`.
 
-Requirements: PHP 8.2+, Composer, Node.js 20.19+ (or 22.12+), and MySQL.
+## Perbedaan Routing API: Laravel 10 vs Laravel 11/12
+
+- **Laravel 10**: `routes/api.php` sudah ada sejak project dibuat. `RouteServiceProvider` otomatis memuatnya
+  dengan prefix `/api` dan middleware group `api`. Tidak ada langkah tambahan.
+- **Laravel 11 dan 12**: kerangka project dibuat lebih ramping, dan `routes/api.php` **tidak ada** secara default.
+  Kita harus menjalankan `php artisan install:api`, yang membuat file `routes/api.php`, memasang Laravel Sanctum,
+  dan mendaftarkan `api: __DIR__.'/../routes/api.php'` pada `withRouting()` di `bootstrap/app.php`.
+  `RouteServiceProvider` sudah tidak dipakai lagi.
+
+Project ini memakai Laravel 12, sehingga `install:api` sudah dijalankan.
+
+## Hasil Pengujian (Postman)
+
+### GET /api/portfolio/profile: 200 OK
+
+![profile](docs/screenshots/lat5a-profile.png)
+
+### GET /api/portfolio/skills: 200 OK
+
+![skills](docs/screenshots/lat5a-skills.png)
+
+### GET /api/portfolio/projects: 200 OK
+
+![projects](docs/screenshots/lat5a-projects.png)
+
+### GET /api/portfolio/projects/cleantrip: 200 OK
+
+![project detail](docs/screenshots/lat5a-project-detail.png)
+
+### GET /api/portfolio/experiences: 200 OK
+
+![experiences](docs/screenshots/lat5a-experiences.png)
+
+### GET /api/portfolio/certificates: 200 OK
+
+![certificates](docs/screenshots/lat5a-certificates.png)
+
+### GET /api/portfolio/projects/slug-tidak-ada: 404 Not Found
+
+![404](docs/screenshots/lat5a-404.png)
+
+## Menjalankan Project
 
 ```bash
-git clone https://github.com/Faisal-Hanief/portfolio.git
-cd portfolio
 composer install
-npm install
-cp .env.example .env        # on Windows: copy .env.example .env
+cp .env.example .env
 php artisan key:generate
+# atur DB_* di .env, lalu:
+php artisan migrate --seed
+php artisan serve
 ```
-
-Create an empty MySQL database named `portofolio_web` and check the `DB_*` values in `.env`. Then set:
-
-- `ADMIN_EMAIL` and `ADMIN_PASSWORD` for the admin account (use a strong, unique password)
-- `PORTFOLIO_EMAIL`, `PORTFOLIO_GITHUB`, `PORTFOLIO_WHATSAPP`, `PORTFOLIO_LINKEDIN`, and `PORTFOLIO_CV` (optional). These values are copied into the `profiles` table when you run the seeder. Change them later with `PATCH /api/profile`.
-
-```bash
-php artisan migrate:fresh --seed
-npm run build
-```
-
-Open the site in your local web server (for example Laragon, or `php artisan serve`). For development, run `npm run dev` instead of `npm run build`.
-
-## Notes
-
-- Never commit your `.env` file. Use `.env.example` as the template.
-- Tailwind CSS v4 is configured in `resources/css/app.css`, so there is no `tailwind.config.js` file.
-- After changing CSS or JavaScript for production, run `npm run build`.
-
-## Course milestones (Pemrograman Web 2)
-
-|                  |                        |
-| ---------------- | ---------------------- |
-| Name             | Muhammad Faisal Hanief |
-| Student ID (NPM) | 24312201               |
-| Class            | IF 24 B                |
-
-- [Latihan 4a: Setup Laravel and MySQL](https://github.com/Faisal-Hanief/portfolio/tree/Lat-4a_SetupLaravel)
-- [Latihan 4b: Database migration, models, and seeder](https://github.com/Faisal-Hanief/portfolio/tree/Lat-4b_DatabaseModel)
-
-## License
-
-Personal portfolio project. All rights reserved.
