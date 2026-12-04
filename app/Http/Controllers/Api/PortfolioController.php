@@ -3,8 +3,10 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\StoreMessageRequest;
 use App\Models\Certificate;
 use App\Models\Experience;
+use App\Models\Message;
 use App\Models\Profile;
 use App\Models\Project;
 use App\Models\Skill;
@@ -140,6 +142,44 @@ class PortfolioController extends Controller
             ]);
 
         return $this->success('Certificates retrieved successfully.', $certificates);
+    }
+
+    /**
+     * POST /api/portfolio/messages
+     *
+     * Menyimpan pesan kontak pengunjung.
+     * Validasi dilakukan oleh StoreMessageRequest.
+     * Pembatasan 5 request per menit diterapkan pada route.
+     */
+    public function storeMessage(StoreMessageRequest $request): JsonResponse
+    {
+        $validated = $request->validated();
+
+        $message = Message::create([
+            'sender_name' => strip_tags($validated['sender_name']),
+            'sender_email' => filter_var(
+                $validated['sender_email'],
+                FILTER_SANITIZE_EMAIL
+            ),
+            'subject' => strip_tags($validated['subject']),
+            'body' => strip_tags($validated['body']),
+        ]);
+
+        return $this->success(
+            'Pesan Anda berhasil dikirim! Terima kasih telah menghubungi saya.',
+            [
+                'id' => $message->id,
+                'sender_name' => $message->sender_name,
+                'sender_email' => $message->sender_email,
+                'subject' => $message->subject,
+                'body' => $message->body,
+                'created_at' => $message->created_at
+                    ->timezone('Asia/Jakarta')
+                    ->locale('id')
+                    ->isoFormat('D MMMM Y, HH:mm'),
+            ],
+            201
+        );
     }
 
     /**

@@ -19,6 +19,9 @@ Route::prefix('portfolio')->group(function () {
     Route::get('/projects/{slug}', [PortfolioController::class, 'projectDetail']);
     Route::get('/experiences', [PortfolioController::class, 'experiences']);
     Route::get('/certificates', [PortfolioController::class, 'certificates']);
+    // Latihan 5b: Pesan kontak publik, maksimal 5 request per menit per IP
+    Route::post('/messages', [PortfolioController::class, 'storeMessage'])
+        ->middleware('throttle:5,1');
 });
 
 Route::get('/profile', [ProfileController::class, 'show']);
