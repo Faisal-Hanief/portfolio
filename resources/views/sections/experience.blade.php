@@ -8,7 +8,7 @@
 
         <div id="experience-root">
             {{-- Loading --}}
-            <div data-when="loading" class="space-y-4" aria-hidden="true">
+            <div data-when="loading" class="space-y-4 animate-pulse" aria-hidden="true">
                 @for ($i = 0; $i < 2; $i++)
                     <div class="glass rounded-2xl p-6">
                         <div class="skeleton mb-3 h-6 w-1/2"></div>

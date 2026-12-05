@@ -55,7 +55,14 @@ function createPanelSwitcher(root) {
 }
 
 // Loads a list from our API into a container. Handles loading, error and the retry button.
-function loadSection({ rootId, gridId, retryId, path, render }) {
+function loadSection({
+    rootId,
+    gridId,
+    retryId,
+    path,
+    render,
+    transform = (data) => data,
+}) {
     const root = document.getElementById(rootId);
     if (!root) return;
 
@@ -67,7 +74,7 @@ function loadSection({ rootId, gridId, retryId, path, render }) {
         show("loading");
 
         try {
-            const items = await getJson(path);
+            const items = transform(await getJson(path));
 
             if (!items.length) throw new Error("No data returned");
 
@@ -86,13 +93,14 @@ function loadSection({ rootId, gridId, retryId, path, render }) {
 // A skill chip with its technology logo (used in Skills and in the project cards).
 function createSkillChip(skill) {
     const chip = el("span", "skill-chip");
-    const source = SKILL_ICONS[skill.icon];
+    const iconKey = skill.icon_class ?? skill.icon;
+    const source = SKILL_ICONS[iconKey];
 
     if (source) {
         const image = el(
             "img",
             "skill-icon" +
-                (DARK_ICONS.includes(skill.icon) ? " skill-icon-invert" : ""),
+                (DARK_ICONS.includes(iconKey) ? " skill-icon-invert" : ""),
         );
         image.src = source;
         image.alt = "";
@@ -102,7 +110,7 @@ function createSkillChip(skill) {
     } else {
         chip.append(
             createIcon(
-                skill.icon === "rest-api" ? "api" : "code",
+                iconKey === "rest-api" ? "api" : "code",
                 "skill-icon text-sky-300",
             ),
         );
@@ -113,7 +121,47 @@ function createSkillChip(skill) {
     return chip;
 }
 
+// Level badge: label plus a small 3-bar meter. Unknown levels fall back to Intermediate.
+const LEVELS = {
+    Beginner: ["level-beginner", 1],
+    Intermediate: ["level-intermediate", 2],
+    Advanced: ["level-advanced", 3],
+};
+
+function createLevelBadge(level) {
+    const name = LEVELS[level] ? level : "Intermediate";
+    const [className, bars] = LEVELS[name];
+
+    const badge = el("span", "level-badge " + className);
+    const meter = el("span", "level-bars");
+    meter.setAttribute("aria-hidden", "true");
+
+    for (let i = 1; i <= 3; i++) {
+        meter.append(el("i", i <= bars ? "is-on" : ""));
+    }
+
+    badge.append(meter, document.createTextNode(name));
+
+    return badge;
+}
+
 // ----- Skills (grouped by category: Frontend, Backend, Database, Tools) -----
+
+const CATEGORY_ORDER = ["Frontend", "Backend", "Database", "Tools"];
+
+function groupByCategory(skills) {
+    return CATEGORY_ORDER.map((category) => ({
+        category,
+        skills: skills.filter((skill) => skill.category === category),
+    })).filter((group) => group.skills.length > 0);
+}
+
+function createSkillRow(skill) {
+    const row = el("div", "flex flex-wrap items-center justify-between gap-2");
+    row.append(createSkillChip(skill), createLevelBadge(skill.level));
+
+    return row;
+}
 
 function createCategoryCard(group, index) {
     const card = el("div", "glass min-w-0 flex-1 rounded-2xl p-5");
@@ -126,10 +174,10 @@ function createCategoryCard(group, index) {
         el("h3", "text-lg font-medium text-white", group.category),
     );
 
-    const chips = el("div", "flex flex-wrap gap-2");
-    group.skills.forEach((skill) => chips.append(createSkillChip(skill)));
+    const list = el("div", "flex flex-col gap-2.5");
+    group.skills.forEach((skill) => list.append(createSkillRow(skill)));
 
-    card.append(header, chips);
+    card.append(header, list);
 
     return card;
 }
@@ -139,7 +187,8 @@ export function initSkills() {
         rootId: "skills-root",
         gridId: "skills-grid",
         retryId: "skills-retry",
-        path: "/skills",
+        path: "/portfolio/skills",
+        transform: groupByCategory,
         render: createCategoryCard,
     });
 }
@@ -170,6 +219,15 @@ function createActionLink(label, url) {
     return placeholder;
 }
 
+// Gradient placeholder, used when a project has no image or its image fails to load.
+function fillEmptyShot(shot) {
+    shot.classList.add("project-shot-empty");
+    shot.replaceChildren(
+        createIcon("image", "h-7 w-7"),
+        el("span", "", "Screenshot coming soon"),
+    );
+}
+
 function createProjectCard(project, index) {
     const wrapper = el("article", "project-card h-full");
     wrapper.setAttribute("data-reveal", "");
@@ -185,13 +243,12 @@ function createProjectCard(project, index) {
         image.src = project.thumbnail_url;
         image.alt = "Screenshot of " + project.title;
         image.loading = "lazy";
+        image.addEventListener("error", () => fillEmptyShot(shot), {
+            once: true,
+        });
         shot.append(image);
     } else {
-        shot.classList.add("project-shot-empty");
-        shot.append(
-            createIcon("image", "h-7 w-7"),
-            el("span", "", "Screenshot coming soon"),
-        );
+        fillEmptyShot(shot);
     }
 
     const body = el("div", "flex flex-1 flex-col p-5");
@@ -209,7 +266,7 @@ function createProjectCard(project, index) {
 
     const actions = el("div", "mt-5 flex flex-wrap gap-3");
     actions.append(
-        createActionLink("GitHub", project.github_url),
+        createActionLink("GitHub", project.repo_url),
         createActionLink("Demo", project.demo_url),
     );
 
@@ -225,7 +282,7 @@ export function initProjects() {
         rootId: "projects-root",
         gridId: "projects-grid",
         retryId: "projects-retry",
-        path: "/projects",
+        path: "/portfolio/projects",
         render: createProjectCard,
     });
 }
@@ -303,7 +360,7 @@ export function initExperience() {
         rootId: "experience-root",
         gridId: "experience-grid",
         retryId: "experience-retry",
-        path: "/experiences",
+        path: "/portfolio/experiences",
         render: createExperienceItem,
     });
 }
@@ -353,7 +410,7 @@ export function initCertificates() {
         rootId: "certificates-root",
         gridId: "certificates-grid",
         retryId: "certificates-retry",
-        path: "/certificates",
+        path: "/portfolio/certificates",
         render: createCertificateCard,
     });
 }

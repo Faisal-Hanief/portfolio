@@ -403,34 +403,20 @@ body::before {
 
 /* Keep section titles visible below the fixed navbar when jumping to a section */
 section[id] {
-    scroll-margin-top: 5rem;
+    scroll-margin-top: 0.5rem;
 }
 
 /* Skeleton loading placeholder */
 .skeleton {
     border-radius: 0.5rem;
-    background: linear-gradient(
-        90deg,
-        rgba(255, 255, 255, 0.06) 25%,
-        rgba(255, 255, 255, 0.14) 50%,
-        rgba(255, 255, 255, 0.06) 75%
-    );
-    background-size: 400px 100%;
-    animation: skeleton-shimmer 1.4s linear infinite;
-}
-
-@keyframes skeleton-shimmer {
-    0% {
-        background-position: -400px 0;
-    }
-    100% {
-        background-position: 400px 0;
-    }
+    background: rgba(255, 255, 255, 0.1);
 }
 
 /* Skill chips (text always stays on one line) */
 .skill-chip {
-    display: inline-block;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
     white-space: nowrap;
     padding: 0.3rem 0.8rem;
     font-size: 0.8125rem;
@@ -448,6 +434,55 @@ section[id] {
     transform: translateY(-2px);
     border-color: rgba(147, 197, 253, 0.7);
     box-shadow: 0 0 16px rgba(96, 165, 250, 0.45);
+}
+
+/* Skill level badge (Beginner, Intermediate, Advanced) */
+.level-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    padding: 0.2rem 0.6rem;
+    border: 1px solid transparent;
+    border-radius: 9999px;
+    font-size: 0.6875rem;
+    font-weight: 500;
+    white-space: nowrap;
+}
+
+.level-bars {
+    display: inline-flex;
+    gap: 2px;
+}
+
+.level-bars i {
+    display: block;
+    width: 3px;
+    height: 9px;
+    border-radius: 1px;
+    background: currentColor;
+    opacity: 0.28;
+}
+
+.level-bars i.is-on {
+    opacity: 1;
+}
+
+.level-beginner {
+    color: #67e8f9;
+    background: rgba(34, 211, 238, 0.12);
+    border-color: rgba(34, 211, 238, 0.25);
+}
+
+.level-intermediate {
+    color: #93c5fd;
+    background: rgba(96, 165, 250, 0.14);
+    border-color: rgba(96, 165, 250, 0.28);
+}
+
+.level-advanced {
+    color: #c4b5fd;
+    background: rgba(167, 139, 250, 0.16);
+    border-color: rgba(167, 139, 250, 0.3);
 }
 
 /* Project card: gradient border, cursor spotlight and tilt (effects run on hover) */
@@ -664,30 +699,80 @@ textarea.form-field {
     color: #fca5a5;
 }
 
-.form-status {
-    margin-top: 1rem;
-    padding: 0.7rem 0.9rem;
-    border-radius: 0.6rem;
+/* Toast notification shown above the contact form */
+.toast {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.65rem;
+    margin-bottom: 1rem;
+    padding: 0.7rem 0.85rem;
     border: 1px solid;
+    border-radius: 0.75rem;
     font-size: 0.8125rem;
+    animation: toast-in 0.25s ease-out;
 }
 
-.form-status[data-type="success"] {
-    color: #a5f3fc;
-    background: rgba(6, 182, 212, 0.14);
-    border-color: rgba(34, 211, 238, 0.4);
+.toast[hidden] {
+    display: none;
 }
 
-.form-status[data-type="error"] {
-    color: #fecaca;
-    background: rgba(248, 113, 113, 0.12);
-    border-color: rgba(248, 113, 113, 0.4);
+.toast[data-type="success"] {
+    color: #6ee7b7;
+    background: rgba(52, 211, 153, 0.1);
+    border-color: rgba(52, 211, 153, 0.35);
 }
 
-.form-status[data-type="warning"] {
+.toast[data-type="error"] {
+    color: #fda4af;
+    background: rgba(251, 113, 133, 0.1);
+    border-color: rgba(251, 113, 133, 0.35);
+}
+
+.toast[data-type="warning"] {
     color: #fde68a;
     background: rgba(251, 191, 36, 0.12);
     border-color: rgba(251, 191, 36, 0.4);
+}
+
+.toast-title {
+    display: block;
+    font-weight: 500;
+    color: #ffffff;
+}
+
+.toast-text {
+    display: block;
+    font-size: 0.75rem;
+    color: #cbd5e1;
+}
+
+.toast-close {
+    margin-left: auto;
+    padding: 0.1rem;
+    line-height: 1;
+    opacity: 0.6;
+    transition: opacity 0.2s ease;
+}
+
+.toast-close:hover {
+    opacity: 1;
+}
+
+@keyframes toast-in {
+    from {
+        opacity: 0;
+        transform: translateY(-6px);
+    }
+}
+
+/* Spinner inside the submit button */
+.btn-spinner {
+    width: 0.9rem;
+    height: 0.9rem;
+    border: 2px solid rgba(255, 255, 255, 0.35);
+    border-top-color: #ffffff;
+    border-radius: 9999px;
+    animation: ring-spin 0.8s linear infinite;
 }
 
 /* Safety net: if JavaScript fails, the intro loader hides itself after 4 seconds */

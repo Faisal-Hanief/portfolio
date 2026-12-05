@@ -4,7 +4,7 @@
 
         <div id="projects-root">
             {{-- State 1: loading (skeleton) --}}
-            <div data-when="loading" class="grid gap-5 sm:grid-cols-2 lg:grid-cols-3" aria-hidden="true">
+            <div data-when="loading" class="grid gap-5 sm:grid-cols-2 lg:grid-cols-3 animate-pulse" aria-hidden="true">
                 @for ($i = 0; $i < 3; $i++)
                     <div class="glass overflow-hidden rounded-2xl">
                         <div class="skeleton h-40 w-full !rounded-none"></div>

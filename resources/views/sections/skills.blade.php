@@ -4,7 +4,7 @@
 
         <div id="skills-root">
             {{-- State 1: loading (skeleton) --}}
-            <div data-when="loading" class="grid gap-4 md:grid-cols-2" aria-hidden="true">
+            <div data-when="loading" class="grid gap-4 md:grid-cols-2 animate-pulse" aria-hidden="true">
                 @for ($i = 0; $i < 4; $i++)
                     <div class="glass rounded-2xl p-5">
                         <div class="skeleton mb-4 h-6 w-1/2"></div>
