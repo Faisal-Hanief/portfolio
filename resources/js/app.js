@@ -13,6 +13,7 @@ import {
     initCertificates,
 } from "./sections";
 import { initContactForm } from "./contact";
+import { initGitHubStats } from "./github";
 
 initNavbar();
 initSkills();
@@ -21,6 +22,7 @@ initExperience();
 initCertificates();
 initCardEffects();
 initContactForm();
+initGitHubStats();
 
 initLoader().then(() => {
     initReveal();

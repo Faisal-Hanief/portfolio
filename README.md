@@ -1,12 +1,12 @@
-# Portfolio REST API: Latihan 5a dan 5b
+# Portfolio REST API: Latihan 5a, 5b, dan 6
 
-| Identitas   | Keterangan                                               |
-| ----------- | -------------------------------------------------------- |
-| Nama        | Muhammad Faisal Hanief                                   |
-| NPM         | 24312201                                                 |
-| Kelas       | IF 24 B                                                  |
-| Mata Kuliah | Pemrograman Web II                                       |
-| Branch      | `Lat-5b_RestAPI_POST` (melanjutkan `Lat-5a_RestAPI_GET`) |
+| Identitas   | Keterangan                                             |
+| ----------- | ------------------------------------------------------ |
+| Nama        | Muhammad Faisal Hanief                                 |
+| NPM         | 24312201                                               |
+| Kelas       | IF 24 B                                                |
+| Mata Kuliah | Pemrograman Web II                                     |
+| Branch      | `Lat-6_FetchIntegrasi` (melanjutkan Latihan 5a dan 5b) |
 
 ## Deskripsi Proyek
 
@@ -295,6 +295,88 @@ Hasil pengujian diperiksa melalui HeidiSQL pada tabel `messages`.
 Data pesan berhasil tersimpan dengan `sender_name` Budi Santoso, subjek Tawaran magang, dan nilai `is_read = 0`.
 
 ![Verifikasi Database Messages](docs/screenshots/lat5b-db.png)
+
+## Latihan 6: Integrasi Frontend dengan Fetch API
+
+Website portofolio sekarang mengambil datanya langsung dari REST API buatan sendiri (Latihan 5a dan 5b)
+memakai `fetch()` dan `async/await`, tanpa reload halaman.
+
+### Endpoint yang dikonsumsi
+
+| Bagian               | Request                                          | Keterangan                                                    |
+| -------------------- | ------------------------------------------------ | ------------------------------------------------------------- |
+| Skills               | `GET /api/portfolio/skills`                      | Dikelompokkan per kategori di JavaScript, dengan badge level. |
+| Projects             | `GET /api/portfolio/projects`                    | Thumbnail, chip skill, tombol GitHub dan Demo.                |
+| Experience           | `GET /api/portfolio/experiences`                 | Timeline pendidikan, organisasi, dan kerja.                   |
+| Certificates         | `GET /api/portfolio/certificates`                | Judul, penerbit, dan tahun.                                   |
+| Contact form         | `POST /api/portfolio/messages`                   | Dikirim lewat `fetch()` tanpa reload.                         |
+| GitHub stats (bonus) | `GET https://api.github.com/users/Faisal-Hanief` | Avatar, jumlah repo publik, dan followers di footer.          |
+
+### Alur tampilan data
+
+Setiap section memakai tiga state yang bergantian: **loading**, **ready**, dan **error**.
+
+1. **Loading:** kerangka abu-abu (skeleton) berdenyut dengan kelas Tailwind `animate-pulse` selama data diambil.
+2. **Ready:** kartu dibuat dari JSON memakai `createElement` dan `textContent`, sehingga teks dari API tidak pernah
+   dibaca sebagai HTML (aman dari XSS).
+3. **Error:** pesan ramah dan tombol _Try again_ jika request gagal atau data kosong.
+
+### Badge level skill
+
+API menyediakan atribut `level` untuk setiap skill. Frontend menampilkan badge Beginner, Intermediate, atau Advanced dengan indikator tiga batang.
+
+Skill dikelompokkan berdasarkan kategori Frontend, Backend, Database, dan Tools menggunakan desain _Compact Category Grid_ yang responsif.
+
+Pembagian level saat ini:
+
+- **Beginner:** JavaScript, MySQL, dan Figma.
+- **Intermediate:** 12 skill lainnya.
+- **Advanced:** Belum ada.
+
+Level dikelola melalui `SkillLevelSeeder` dan dapat diperbarui seiring perkembangan kemampuan.
+
+Atribut `level` digunakan untuk mengikuti struktur database Latihan 4b, meskipun panduan menggunakan nama `tingkat_keahlian`.
+
+### Formulir kontak
+
+- Tombol dikunci dan menampilkan spinner selama request berjalan, sehingga pesan tidak terkirim dua kali.
+- **201 Created:** toast hijau "Message sent" dan formulir dikosongkan.
+- **422 Unprocessable Entity:** pesan error dari server (Bahasa Indonesia) tampil tepat di bawah kolom yang salah,
+  ditambah toast merah. Atribut `novalidate` dipasang agar validasi dilakukan oleh server, bukan pop-up browser.
+- **429 Too Many Requests:** toast peringatan agar menunggu satu menit.
+- Gagal terhubung ke server: toast error.
+
+### Fitur tambahan
+
+- **Fallback gambar proyek:** jika thumbnail gagal dimuat (`onerror`), kartu menampilkan placeholder gradient.
+- **GitHub stats:** pil kecil di footer. Jika GitHub tidak bisa dijangkau atau kena batas request, pil tidak ditampilkan
+  dan halaman tetap normal.
+
+### Hasil pengujian
+
+**Skeleton loading** (throttling jaringan diperlambat):
+
+![skeleton](docs/screenshots/lat6-skeleton.png)
+
+**Skills dengan badge level:**
+
+![skills](docs/screenshots/lat6-skills.png)
+
+**Projects dengan thumbnail dan chip skill:**
+
+![projects](docs/screenshots/lat6-projects.png)
+
+**Validasi 422 tampil inline di bawah kolom:**
+
+![422](docs/screenshots/lat6-422.png)
+
+**Pengiriman berhasil (201) dengan toast:**
+
+![201 toast](docs/screenshots/lat6-201-toast.png)
+
+**GitHub stats di footer:**
+
+![github](docs/screenshots/lat6-github.png)
 
 ## Hasil Akhir Pengujian
 

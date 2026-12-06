@@ -485,6 +485,129 @@ section[id] {
     border-color: rgba(167, 139, 250, 0.3);
 }
 
+/* Skill category cards */
+.skill-cat {
+    position: relative;
+    min-width: 0;
+    overflow: hidden;
+    padding: 1rem;
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    border-radius: 1rem;
+    background: linear-gradient(
+        160deg,
+        rgba(255, 255, 255, 0.07),
+        rgba(255, 255, 255, 0.03)
+    );
+    backdrop-filter: blur(12px);
+}
+
+/* Accent line on the top edge */
+.skill-cat::before {
+    content: "";
+    position: absolute;
+    inset: 0 0 auto 0;
+    height: 2px;
+    background: var(--accent);
+}
+
+/* Soft glow in the corner */
+.skill-cat::after {
+    content: "";
+    position: absolute;
+    top: -90px;
+    right: -60px;
+    width: 180px;
+    height: 180px;
+    border-radius: 9999px;
+    background: var(--accent);
+    opacity: 0.12;
+    filter: blur(40px);
+    pointer-events: none;
+}
+
+.skill-cat > * {
+    position: relative;
+    z-index: 1;
+}
+
+.skill-cat-icon {
+    display: flex;
+    width: 2rem;
+    height: 2rem;
+    align-items: center;
+    justify-content: center;
+    border-radius: 0.55rem;
+    color: #ffffff;
+    background: var(--accent);
+}
+
+.skill-count {
+    margin-left: auto;
+    padding: 0.05rem 0.6rem;
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    border-radius: 9999px;
+    font-size: 0.6875rem;
+    color: #94a3b8;
+}
+
+/* 1 column on phones, 2 columns when the card is wide enough */
+.skill-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr));
+    gap: 0.625rem;
+}
+
+.skill-tile {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 0.7rem;
+    padding: 0.7rem 0.75rem 0.9rem;
+    overflow: hidden;
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    border-radius: 0.75rem;
+    background: rgba(8, 12, 34, 0.55);
+    transition:
+        transform 0.2s ease,
+        border-color 0.2s ease,
+        box-shadow 0.2s ease;
+}
+
+.skill-tile:hover {
+    transform: translateY(-2px);
+    border-color: rgba(125, 211, 252, 0.55);
+    box-shadow: 0 0 18px rgba(99, 102, 241, 0.35);
+}
+
+/* Level progress line at the bottom of the tile */
+.skill-tile::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    bottom: 0;
+    width: var(--level-w, 66%);
+    height: 3px;
+    border-radius: 0 3px 0 0;
+    background: linear-gradient(90deg, #2563eb, #7c3aed, #06b6d4);
+}
+
+.skill-logo {
+    display: flex;
+    width: 2.4rem;
+    height: 2.4rem;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: center;
+    border-radius: 0.65rem;
+    background: rgba(255, 255, 255, 0.93);
+}
+
+.skill-logo img {
+    width: 1.4rem;
+    height: 1.4rem;
+    object-fit: contain;
+}
+
 /* Project card: gradient border, cursor spotlight and tilt (effects run on hover) */
 .fx-card {
     position: relative;
@@ -920,4 +1043,27 @@ textarea.form-field {
     opacity: 0.35;
     cursor: not-allowed;
     pointer-events: none;
+}
+
+/* ========================================
+   GITHUB STATS PILL (footer)
+======================================== */
+
+.github-pill {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.35rem 0.75rem;
+    margin-top: 1rem;
+    padding: 0.4rem 0.9rem 0.4rem 0.45rem;
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    border-radius: 9999px;
+    background: rgba(10, 16, 48, 0.7);
+    font-size: 0.75rem;
+    color: #94a3b8;
+    transition: border-color 0.2s ease;
+}
+
+.github-pill:hover {
+    border-color: rgba(125, 211, 252, 0.5);
 }

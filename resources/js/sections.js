@@ -156,28 +156,88 @@ function groupByCategory(skills) {
     })).filter((group) => group.skills.length > 0);
 }
 
-function createSkillRow(skill) {
-    const row = el("div", "flex flex-wrap items-center justify-between gap-2");
-    row.append(createSkillChip(skill), createLevelBadge(skill.level));
+const CATEGORY_ACCENTS = {
+    Frontend: "linear-gradient(90deg, #2563eb, #38bdf8)",
+    Backend: "linear-gradient(90deg, #7c3aed, #a78bfa)",
+    Database: "linear-gradient(90deg, #06b6d4, #22d3ee)",
+    Tools: "linear-gradient(90deg, #2563eb, #7c3aed)",
+};
 
-    return row;
+const LEVEL_WIDTH = {
+    Beginner: "33%",
+    Intermediate: "66%",
+    Advanced: "100%",
+};
+
+// One skill: logo, name, level badge and a progress line at the bottom.
+function createSkillTile(skill) {
+    const tile = el("div", "skill-tile");
+    tile.style.setProperty(
+        "--level-w",
+        LEVEL_WIDTH[skill.level] ?? LEVEL_WIDTH.Intermediate,
+    );
+
+    const iconKey = skill.icon_class ?? skill.icon;
+    const source = SKILL_ICONS[iconKey];
+    const logo = el("span", "skill-logo");
+
+    if (source) {
+        const image = el("img");
+        image.src = source;
+        image.alt = "";
+        image.width = 22;
+        image.height = 22;
+        logo.append(image);
+    } else {
+        logo.append(
+            createIcon(
+                iconKey === "rest-api" ? "api" : "code",
+                "h-5 w-5 text-blue-900",
+            ),
+        );
+    }
+
+    const text = el("div", "min-w-0");
+    const badge = createLevelBadge(skill.level);
+    badge.classList.add("mt-1");
+    text.append(
+        el(
+            "p",
+            "whitespace-nowrap text-sm font-medium text-slate-100",
+            skill.name,
+        ),
+        badge,
+    );
+
+    tile.append(logo, text);
+
+    return tile;
 }
 
 function createCategoryCard(group, index) {
-    const card = el("div", "glass min-w-0 flex-1 rounded-2xl p-5");
+    const card = el("div", "skill-cat");
     card.setAttribute("data-reveal", "");
     card.style.setProperty("--reveal-delay", index * 80 + "ms");
-
-    const header = el("div", "mb-4 flex items-center gap-3");
-    header.append(
-        createIcon(group.category),
-        el("h3", "text-lg font-medium text-white", group.category),
+    card.style.setProperty(
+        "--accent",
+        CATEGORY_ACCENTS[group.category] ?? CATEGORY_ACCENTS.Tools,
     );
 
-    const list = el("div", "flex flex-col gap-2.5");
-    group.skills.forEach((skill) => list.append(createSkillRow(skill)));
+    const icon = el("span", "skill-cat-icon");
+    icon.append(createIcon(group.category, "h-[17px] w-[17px]"));
 
-    card.append(header, list);
+    const count = group.skills.length;
+    const header = el("div", "mb-4 flex items-center gap-3");
+    header.append(
+        icon,
+        el("h3", "text-base font-medium text-white", group.category),
+        el("span", "skill-count", count === 1 ? "1 skill" : count + " skills"),
+    );
+
+    const grid = el("div", "skill-grid");
+    group.skills.forEach((skill) => grid.append(createSkillTile(skill)));
+
+    card.append(header, grid);
 
     return card;
 }

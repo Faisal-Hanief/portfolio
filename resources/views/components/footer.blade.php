@@ -1,6 +1,12 @@
 
 @props(['profile', 'links'])
 
+@php
+    $githubUser = filled($links['github'] ?? null)
+        ? trim(parse_url($links['github'], PHP_URL_PATH) ?? '', '/')
+        : null;
+@endphp
+
 <footer class="relative border-t border-white/10 px-6 py-10">
     <div class="mx-auto max-w-6xl space-y-8">
 
@@ -15,6 +21,9 @@
                 <p class="mt-3 max-w-xs text-sm leading-relaxed text-slate-400">
                     {{ $profile['headline'] }}
                 </p>
+                @if ($githubUser)
+                    <div id="github-stats" data-username="{{ $githubUser }}"></div>
+                @endif
             </div>
 
             {{-- Quick Links --}}
