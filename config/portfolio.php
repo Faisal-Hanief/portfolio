@@ -7,6 +7,11 @@ return [
         'password' => env('ADMIN_PASSWORD'),
     ],
 
+    'demo' => [
+        'enabled' => (bool) env('ENABLE_DEMO_ACCOUNT', false),
+        'email' => 'admin@demo.com',
+    ],
+
     'profile' => [
         'name' => 'Muhammad Faisal Hanief',
         'headline' => 'Informatics Student',

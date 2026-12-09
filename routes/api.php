@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Api\AdminProjectController;
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\CertificateController;
 use App\Http\Controllers\Api\ContactController;
@@ -9,6 +10,8 @@ use App\Http\Controllers\Api\ProfileController;
 use App\Http\Controllers\Api\ProjectController;
 use App\Http\Controllers\Api\SkillController;
 use App\Http\Controllers\Api\StatsController;
+use App\Http\Middleware\EnsureAdminWriteAccess;
+use App\Http\Middleware\EnsureDemoAccountEnabled;
 use Illuminate\Support\Facades\Route;
 
 // Latihan 5a: Public Portfolio REST API
@@ -36,15 +39,35 @@ Route::post('/contact', [ContactController::class, 'store'])->middleware('thrott
 
 Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:login');
 
-Route::middleware('auth:sanctum')->group(function () {
+Route::middleware([
+    'auth:sanctum',
+    EnsureDemoAccountEnabled::class,
+])->group(function () {
     Route::post('/logout', [AuthController::class, 'logout']);
 
-    Route::patch('/profile', [ProfileController::class, 'update']);
+    Route::patch('/profile', [ProfileController::class, 'update'])
+        ->middleware(EnsureAdminWriteAccess::class);
 
-    Route::post('/projects', [ProjectController::class, 'store']);
-    Route::patch('/projects/{project}', [ProjectController::class, 'update']);
-    Route::delete('/projects/{project}', [ProjectController::class, 'destroy']);
+    Route::prefix('admin')->group(function () {
+        // Publicly visible projects, available to authenticated demo users.
+        Route::get('/projects', [AdminProjectController::class, 'index']);
 
-    Route::get('/contact-messages', [ContactController::class, 'index']);
-    Route::patch('/contact-messages/{message}/read', [ContactController::class, 'markAsRead']);
+        // Trashed projects are restricted to the real admin.
+        Route::get('/projects/trashed', [AdminProjectController::class, 'trashed'])
+            ->middleware(EnsureAdminWriteAccess::class);
+
+        // Project modifications: real admin only.
+        Route::middleware(EnsureAdminWriteAccess::class)->group(function () {
+            Route::post('/projects', [AdminProjectController::class, 'store']);
+            Route::put('/projects/{id}', [AdminProjectController::class, 'update']);
+            Route::delete('/projects/{id}', [AdminProjectController::class, 'destroy']);
+            Route::post('/projects/{id}/restore', [AdminProjectController::class, 'restore']);
+        });
+
+        // Private messages: real admin only.
+        Route::middleware(EnsureAdminWriteAccess::class)->group(function () {
+            Route::get('/messages', [ContactController::class, 'index']);
+            Route::patch('/messages/{message}/read', [ContactController::class, 'markAsRead']);
+        });
+    });
 });

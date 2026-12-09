@@ -14,14 +14,24 @@ class ProjectRequest extends FormRequest
 
     public function rules(): array
     {
-        // On create (POST) the main fields are required.
-        // On update (PATCH) only the fields that are sent are checked.
+        // POST wajib mengisi field utama.
+        // PUT/PATCH hanya memvalidasi field yang dikirim.
         $required = $this->isMethod('post') ? 'required' : 'sometimes';
-        $projectId = $this->route('project')?->id;
+
+        $projectId = $this->route('id')
+            ?? $this->route('project')?->id;
 
         return [
             'title' => [$required, 'string', 'max:150'],
-            'slug' => [$required, 'string', 'max:150', 'alpha_dash', Rule::unique('projects', 'slug')->ignore($projectId)],
+            'slug' => [
+                'nullable',
+                'string',
+                'max:150',
+                'alpha_dash',
+                Rule::unique('projects', 'slug')
+    ->withoutTrashed()
+    ->ignore($projectId),
+            ],
             'summary' => [$required, 'string', 'max:255'],
             'description' => [$required, 'string', 'max:2000'],
             'thumbnail_url' => ['nullable', 'string', 'max:255'],

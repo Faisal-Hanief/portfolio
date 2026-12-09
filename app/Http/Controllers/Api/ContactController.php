@@ -11,7 +11,11 @@ class ContactController extends Controller
 {
     public function index()
     {
-        return MessageResource::collection(Message::latest()->paginate(20));
+        return MessageResource::collection(
+            Message::latest()->paginate(20)
+        )->additional([
+            'unread_count' => Message::where('is_read', false)->count(),
+        ]);
     }
 
     public function store(ContactRequest $request)
