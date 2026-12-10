@@ -1,12 +1,12 @@
-# Portfolio REST API: Latihan 5a, 5b, dan 6
+# Portfolio Website — Laravel REST API dan Admin Dashboard
 
-| Identitas   | Keterangan                                             |
-| ----------- | ------------------------------------------------------ |
-| Nama        | Muhammad Faisal Hanief                                 |
-| NPM         | 24312201                                               |
-| Kelas       | IF 24 B                                                |
-| Mata Kuliah | Pemrograman Web II                                     |
-| Branch      | `Lat-6_FetchIntegrasi` (melanjutkan Latihan 5a dan 5b) |
+| Identitas   | Keterangan                                            |
+| ----------- | ----------------------------------------------------- |
+| Nama        | Muhammad Faisal Hanief                                |
+| NPM         | 24312201                                              |
+| Kelas       | IF 24 B                                               |
+| Mata Kuliah | Pemrograman Web II                                    |
+| Branch      | `Lat-7_AdminCRUD` (melanjutkan Latihan 5a, 5b, dan 6) |
 
 ## Deskripsi Proyek
 
@@ -463,3 +463,134 @@ Latihan 5b berhasil menambahkan endpoint POST untuk menerima pesan pengunjung de
 Pengujian melalui Postman dan verifikasi database telah menunjukkan bahwa respons HTTP 200, 201, 404, dan 422 berjalan sesuai skenario yang diuji.
 
 Pengujian langsung respons 429 serta pengujian otomatis tambahan masih dapat dilakukan sebagai pengembangan berikutnya.
+
+## Latihan 7 — Admin CRUD Dashboard
+
+### Deskripsi
+
+Pada Latihan 7, website portofolio dikembangkan dengan menambahkan dashboard admin untuk mengelola proyek dan pesan pengunjung.
+
+Autentikasi menggunakan Laravel Sanctum dengan Bearer Token yang berlaku selama satu hari. Endpoint admin dilindungi middleware autentikasi dan pembatasan akses.
+
+### Fitur Utama
+
+- Login dan Logout administrator.
+- Menampilkan daftar proyek aktif.
+- Menambahkan dan mengubah proyek.
+- Menghapus proyek sementara menggunakan Soft Delete.
+- Mengembalikan proyek melalui fitur Restore.
+- Menampilkan pesan pengunjung dan mengubah statusnya menjadi Read.
+- Validasi formulir dengan pesan kesalahan pada masing-masing kolom.
+- Pemilihan keterampilan dan pratinjau thumbnail.
+- Notifikasi Toast untuk memberikan umpan balik.
+- Dashboard responsif untuk desktop dan mobile.
+
+### Akun Demo Read-only
+
+Aplikasi menyediakan akun demo khusus untuk kebutuhan pengujian dan penilaian.
+
+| Konfigurasi   | Keterangan                                  |
+| ------------- | ------------------------------------------- |
+| Email         | `admin@demo.com`                            |
+| Password      | Dikonfigurasi melalui `DEMO_ADMIN_PASSWORD` |
+| Status bawaan | Nonaktif                                    |
+| Akses         | Hanya melihat proyek aktif                  |
+
+Akun demo diaktifkan menggunakan `ENABLE_DEMO_ACCOUNT=true`. Pembatasan akses dilakukan melalui middleware Laravel, sedangkan dashboard menampilkan banner read-only dan menyembunyikan tombol pengelolaan.
+
+Password akun administrator asli tidak dicantumkan dalam repository.
+
+### Halaman Admin
+
+| URL                | Fungsi                                  |
+| ------------------ | --------------------------------------- |
+| `/admin/login`     | Halaman autentikasi                     |
+| `/admin/dashboard` | Dashboard Projects, Trash, dan Messages |
+
+Informasi sesi frontend disimpan pada Local Storage dengan key `admin_token`, `admin_name`, dan `admin_is_demo`.
+
+Status `admin_is_demo` hanya digunakan untuk mengatur antarmuka. Otorisasi tetap dilakukan oleh server.
+
+### Endpoint API
+
+| Method | Endpoint                           | Fungsi                      |
+| ------ | ---------------------------------- | --------------------------- |
+| POST   | `/api/login`                       | Login dan penerbitan token  |
+| POST   | `/api/logout`                      | Logout dan pencabutan token |
+| GET    | `/api/admin/projects`              | Daftar proyek aktif         |
+| POST   | `/api/admin/projects`              | Menambahkan proyek          |
+| PUT    | `/api/admin/projects/{id}`         | Memperbarui proyek          |
+| DELETE | `/api/admin/projects/{id}`         | Soft Delete proyek          |
+| GET    | `/api/admin/projects/trashed`      | Daftar proyek di Trash      |
+| POST   | `/api/admin/projects/{id}/restore` | Restore proyek              |
+| GET    | `/api/admin/messages`              | Daftar pesan pengunjung     |
+| PATCH  | `/api/admin/messages/{id}/read`    | Tandai pesan sebagai dibaca |
+
+Endpoint admin yang dilindungi Laravel Sanctum membutuhkan header `Authorization: Bearer <token>`. Permintaan tanpa autentikasi akan ditolak dengan HTTP 401, sedangkan operasi tanpa izin menghasilkan HTTP 403.
+
+Endpoint login bersifat publik dan tidak membutuhkan Bearer Token.
+
+### Keputusan Teknis
+
+- Laravel Sanctum digunakan untuk autentikasi berbasis token.
+- `AdminProjectController` menangani operasi CRUD proyek.
+- `AdminProjectResource` menyajikan data proyek untuk dashboard.
+- Soft Delete menggunakan kolom `deleted_at`.
+- Middleware `EnsureDemoAccountEnabled` dan `EnsureAdminWriteAccess` membatasi akses akun demo.
+- Teks dari API ditampilkan menggunakan `textContent` untuk mengurangi risiko XSS dari konten dinamis.
+- Token autentikasi disimpan di Local Storage untuk kebutuhan implementasi latihan.
+
+### Hasil Pengujian
+
+| Pengujian                       | Hasil |
+| ------------------------------- | ----- |
+| Login admin asli                | PASS  |
+| Menampilkan empat proyek        | PASS  |
+| Create dan Edit Project         | PASS  |
+| Validasi 422                    | PASS  |
+| Preview thumbnail               | PASS  |
+| Soft Delete dan Restore         | PASS  |
+| Pengelolaan Messages            | PASS  |
+| Mark as read                    | PASS  |
+| Logout dan redirect tanpa token | PASS  |
+| Tampilan responsif mobile       | PASS  |
+| Pembatasan akun demo            | PASS  |
+| Build Vite                      | PASS  |
+
+Proyek sementara yang digunakan selama pengujian telah dihapus secara permanen. Empat proyek asli tetap tersedia.
+
+### Dokumentasi Screenshot
+
+**Halaman Login**
+
+![Login Admin](docs/screenshots/lat7-login.png)
+
+**Penyimpanan Sesi**
+
+![Local Storage](docs/screenshots/lat7-localstorage.png)
+
+**Dashboard Admin**
+
+![Dashboard](docs/screenshots/lat7-dashboard.png)
+
+**Modal Tambah Proyek dan Preview Thumbnail**
+
+![Modal Project](docs/screenshots/lat7-modal.png)
+
+**Modal Konfirmasi Delete**
+
+![Konfirmasi Delete](docs/screenshots/lat7-delete.png)
+
+**Notifikasi Toast**
+
+![Toast](docs/screenshots/lat7-toast.png)
+
+**Trash dan Restore**
+
+![Trash](docs/screenshots/lat7-trash.png)
+
+### Kesimpulan
+
+Latihan 7 berhasil mengimplementasikan dashboard administrasi proyek berbasis Laravel Sanctum. Fitur utama telah diuji melalui browser dan API, termasuk operasi CRUD, pengelolaan pesan, pembatasan akun demo, serta penanganan autentikasi.
+
+Implementasi telah disimpan pada branch `Lat-7_AdminCRUD` di repository GitHub.
