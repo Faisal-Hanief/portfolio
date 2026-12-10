@@ -1,5 +1,6 @@
 const TOKEN_KEY = "admin_token";
 const NAME_KEY = "admin_name";
+const DEMO_KEY = "admin_is_demo";
 
 export function getToken() {
     try {
@@ -17,12 +18,22 @@ export function getName() {
     }
 }
 
-export function saveSession(token, name) {
+export function isDemoAccount() {
+    try {
+        return localStorage.getItem(DEMO_KEY) === "true";
+    } catch {
+        return false;
+    }
+}
+
+export function saveSession(token, name, isDemo = false) {
     try {
         localStorage.setItem(TOKEN_KEY, token);
         localStorage.setItem(NAME_KEY, name);
+        localStorage.setItem(DEMO_KEY, String(isDemo));
         return true;
     } catch {
+        clearSession();
         return false;
     }
 }
@@ -31,6 +42,7 @@ export function clearSession() {
     try {
         localStorage.removeItem(TOKEN_KEY);
         localStorage.removeItem(NAME_KEY);
+        localStorage.removeItem(DEMO_KEY);
     } catch {
         // Storage may be unavailable.
     }

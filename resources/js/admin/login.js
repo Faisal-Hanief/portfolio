@@ -62,7 +62,11 @@ form.addEventListener("submit", async (event) => {
         const body = await response.json().catch(() => ({}));
 
         if (response.ok) {
-            const saved = saveSession(body.data.token, body.data.user.name);
+            const saved = saveSession(
+                body.data.token,
+                body.data.user.name,
+                body.data.user.is_demo === true,
+            );
 
             if (!saved) {
                 showAlert(

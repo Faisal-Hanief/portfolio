@@ -1,9 +1,10 @@
 import {
     adminFetch,
+    clearSession,
     getName,
     getToken,
+    isDemoAccount,
     redirectToLogin,
-    clearSession,
 } from "./auth.js";
 
 const panel = document.getElementById("panel");
@@ -52,6 +53,16 @@ function showToast(message, type = "success") {
     setTimeout(() => {
         toast.remove();
     }, 4000);
+}
+
+function updateDemoBanner() {
+    const banner = document.getElementById("demo-banner");
+
+    if (!banner) {
+        return;
+    }
+
+    banner.classList.toggle("hidden", !isDemoAccount());
 }
 
 async function loadSkills() {
@@ -243,7 +254,7 @@ async function confirmDeleteProject() {
         );
 
         if (!res.ok) {
-            alert(body.message || "Failed to delete project.");
+            showToast(body.message || "Failed to delete project.", "error");
             return;
         }
 
@@ -255,7 +266,7 @@ async function confirmDeleteProject() {
             error.message !== "Not authenticated" &&
             error.message !== "Session expired"
         ) {
-            alert("Cannot delete project. Please try again.");
+            showToast("Cannot delete project. Please try again.", "error");
         }
     } finally {
         button.disabled = false;
@@ -272,7 +283,7 @@ async function restoreProject(projectId) {
         );
 
         if (!res.ok) {
-            alert(body?.message || "Failed to restore project.");
+            showToast(body?.message || "Failed to restore project.", "error");
             return;
         }
 
@@ -286,7 +297,7 @@ async function restoreProject(projectId) {
             return;
         }
 
-        alert("Cannot restore project. Please try again.");
+        showToast("Cannot restore project. Please try again.", "error");
     }
 }
 
@@ -334,7 +345,7 @@ function renderProjects(projects, mode = "projects") {
     );
 
     // Create Project button
-    if (!isTrash) {
+    if (!isTrash && !isDemoAccount()) {
         const newProjectButton = createElement(
             "button",
             "btn-gradient rounded-xl px-4 py-2 text-sm font-semibold text-white",
@@ -395,7 +406,7 @@ function renderProjects(projects, mode = "projects") {
         );
 
         // Actions
-        if (!isTrash) {
+        if (!isTrash && !isDemoAccount()) {
             const actions = createElement(
                 "div",
                 "mt-4 flex flex-wrap items-center gap-2",
@@ -429,7 +440,7 @@ function renderProjects(projects, mode = "projects") {
 
             actions.appendChild(deleteButton);
             card.appendChild(actions);
-        } else {
+        } else if (isTrash && !isDemoAccount()) {
             const restoreButton = createElement(
                 "button",
                 "mt-4 rounded-lg border border-cyan-400/30 px-4 py-2 text-sm text-cyan-300 transition hover:bg-cyan-400/10 disabled:opacity-50",
@@ -576,6 +587,10 @@ async function markMessageAsRead(messageId, button) {
 }
 
 async function loadTab(tabName) {
+    if (isDemoAccount() && tabName !== "projects") {
+        showToast("This feature is unavailable for demo accounts.", "error");
+        return;
+    }
     const endpoints = {
         projects: "/api/admin/projects",
         trash: "/api/admin/projects/trashed",
@@ -668,7 +683,10 @@ async function logout() {
         });
 
         if (!res.ok) {
-            alert(body?.message || "Logout failed. Please try again.");
+            showToast(
+                body?.message || "Logout failed. Please try again.",
+                "error",
+            );
             return;
         }
 
@@ -682,7 +700,7 @@ async function logout() {
             return;
         }
 
-        alert("Cannot log out. Check your connection.");
+        showToast("Cannot log out. Check your connection.", "error");
     } finally {
         button.disabled = false;
         button.textContent = "Logout";
@@ -696,6 +714,17 @@ function initializeDashboard() {
     }
 
     adminName.textContent = getName();
+    updateDemoBanner();
+
+    if (isDemoAccount()) {
+        tabs.forEach((tab) => {
+            if (tab.dataset.tab !== "projects") {
+                tab.disabled = true;
+                tab.classList.add("opacity-40", "cursor-not-allowed");
+                tab.setAttribute("aria-disabled", "true");
+            }
+        });
+    }
 
     tabs.forEach((tab) => {
         tab.addEventListener("click", () => {
@@ -787,7 +816,7 @@ function initializeDashboard() {
             }
 
             if (!res.ok) {
-                alert(body.message || "Failed to create project.");
+                showToast(body.message || "Failed to create project.", "error");
                 return;
             }
 
@@ -805,7 +834,10 @@ function initializeDashboard() {
                 error.message !== "Not authenticated" &&
                 error.message !== "Session expired"
             ) {
-                alert("Cannot save project. Check your connection.");
+                showToast(
+                    "Cannot save project. Check your connection.",
+                    "error",
+                );
             }
         } finally {
             saveButton.disabled = false;

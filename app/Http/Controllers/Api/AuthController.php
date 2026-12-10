@@ -46,6 +46,7 @@ class AuthController extends Controller
                 'user' => [
                     'name' => $user->name,
                     'email' => $user->email,
+                    'is_demo' => $user->email === config('portfolio.demo.email'),
                 ],
             ],
         ]);
