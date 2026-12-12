@@ -13,10 +13,13 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
-        // The site has no login page, so guests are never redirected.
-        // Unauthenticated API requests get a 401 JSON response instead.
-        $middleware->redirectGuestsTo(fn (Request $request) => null);
-    })
+    // Trust forwarded headers from Render's reverse proxy.
+    $middleware->trustProxies(at: '*');
+
+    // The site has no login page, so guests are never redirected.
+    // Unauthenticated API requests get a 401 JSON response instead.
+    $middleware->redirectGuestsTo(fn (Request $request) => null);
+})
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->shouldRenderJsonWhen(
             fn (Request $request, Throwable $e) => $request->is('api/*') || $request->expectsJson()
