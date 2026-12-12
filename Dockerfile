@@ -1,24 +1,6 @@
-
 # syntax=docker/dockerfile:1
 
-# Stage 1: Install PHP dependencies
-FROM composer:2 AS vendor
-
-WORKDIR /app
-
-COPY composer.json composer.lock ./
-
-RUN composer install \
-    --no-dev \
-    --no-interaction \
-    --no-progress \
-    --prefer-dist \
-    --no-scripts \
-    --optimize-autoloader \
-    --ignore-platform-reqs
-
-
-# Stage 2: Build frontend assets
+# Stage 1: Build frontend assets
 FROM node:24-alpine AS assets
 
 WORKDIR /app
@@ -30,7 +12,7 @@ COPY . .
 RUN npm run build
 
 
-# Stage 3: Laravel runtime
+# Stage 2: Laravel runtime (PHP dependencies are installed here to stay within 2 build stages)
 FROM php:8.4-apache
 
 RUN apt-get update \
@@ -47,13 +29,23 @@ RUN apt-get update \
     && a2enmod rewrite headers \
     && rm -rf /var/lib/apt/lists/*
 
+COPY --from=composer:2 /usr/bin/composer /usr/bin/composer
+
 WORKDIR /var/www/html
 
+COPY composer.json composer.lock ./
+RUN composer install \
+    --no-dev \
+    --no-interaction \
+    --no-progress \
+    --prefer-dist \
+    --no-scripts \
+    --no-autoloader
+
 COPY . .
-COPY --from=vendor /app/vendor ./vendor
 COPY --from=assets /app/public/build ./public/build
 
-# Configure Apache to serve Laravel's public directory
+# Serve Laravel's public directory, prepare writable folders, finish autoload
 RUN sed -ri 's!/var/www/html!/var/www/html/public!g' \
         /etc/apache2/sites-available/000-default.conf \
     && mkdir -p \
@@ -62,17 +54,12 @@ RUN sed -ri 's!/var/www/html!/var/www/html/public!g' \
         storage/framework/views \
         storage/logs \
         bootstrap/cache \
+    && composer dump-autoload --no-dev --optimize --no-scripts \
     && php artisan package:discover --ansi \
     && chown -R www-data:www-data storage bootstrap/cache
-
-    # Let Laravel's public/.htaccess rewrite rules work
-RUN printf '<Directory /var/www/html/public>\n    AllowOverride All\n    Require all granted\n</Directory>\n' \
-        > /etc/apache2/conf-available/laravel.conf \
-    && a2enconf laravel
 
 ENV APACHE_DOCUMENT_ROOT=/var/www/html/public
 
 EXPOSE 80
 
 CMD ["sh", "docker/entrypoint.sh"]
-
