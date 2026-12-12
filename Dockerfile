@@ -65,8 +65,14 @@ RUN sed -ri 's!/var/www/html!/var/www/html/public!g' \
     && php artisan package:discover --ansi \
     && chown -R www-data:www-data storage bootstrap/cache
 
+    # Let Laravel's public/.htaccess rewrite rules work
+RUN printf '<Directory /var/www/html/public>\n    AllowOverride All\n    Require all granted\n</Directory>\n' \
+        > /etc/apache2/conf-available/laravel.conf \
+    && a2enconf laravel
+
 ENV APACHE_DOCUMENT_ROOT=/var/www/html/public
 
-EXPOSE 10000
+EXPOSE 80
 
 CMD ["sh", "docker/entrypoint.sh"]
+

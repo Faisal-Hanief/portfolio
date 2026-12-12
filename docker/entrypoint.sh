@@ -1,16 +1,13 @@
-
 #!/bin/sh
 set -e
 
-PORT="${PORT:-10000}"
+# Let Laravel's public/.htaccess rewrite rules work (Apache ignores them by default).
+printf '<Directory /var/www/html/public>\n    AllowOverride All\n    Require all granted\n</Directory>\n' > /etc/apache2/conf-available/laravel.conf
+a2enconf laravel
 
-# Configure Apache to listen on Render's assigned port
-sed -ri "s/^Listen [0-9]+$/Listen ${PORT}/" /etc/apache2/ports.conf
-sed -ri "s/<VirtualHost \*:[0-9]+>/<VirtualHost *:${PORT}>/" \
-    /etc/apache2/sites-available/000-default.conf
-
-# Build Laravel caches after runtime variables are available
+# Build Laravel caches now, when the runtime environment variables exist.
 php artisan config:cache
+php artisan route:cache
 php artisan view:cache
 
 exec apache2-foreground
