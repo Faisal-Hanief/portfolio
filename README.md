@@ -1,12 +1,27 @@
 # Portfolio Website — Laravel REST API dan Admin Dashboard
 
-| Identitas   | Keterangan                                            |
-| ----------- | ----------------------------------------------------- |
-| Nama        | Muhammad Faisal Hanief                                |
-| NPM         | 24312201                                              |
-| Kelas       | IF 24 B                                               |
-| Mata Kuliah | Pemrograman Web II                                    |
-| Branch      | `Lat-7_AdminCRUD` (melanjutkan Latihan 5a, 5b, dan 6) |
+| Identitas   | Keterangan                                                |
+| ----------- | --------------------------------------------------------- |
+| Nama        | Muhammad Faisal Hanief                                    |
+| NPM         | 24312201                                                  |
+| Kelas       | IF 24 B                                                   |
+| Mata Kuliah | Pemrograman Web II                                        |
+| Branch      | `Lat-8_Deployment` (melanjutkan Latihan 5a, 5b, 6, dan 7) |
+
+## Demo Online
+
+| Item        | Keterangan                                                           |
+| ----------- | -------------------------------------------------------------------- |
+| URL Live    | https://faisal-portfolio-d7953.containers.snapdeploy.app             |
+| Hosting     | SnapDeploy (paket gratis) — status **Active**                        |
+| Branch      | `Lat-8_Deployment`                                                   |
+| Database    | TiDB Cloud Starter (remote, kompatibel MySQL)                        |
+| Login Admin | https://faisal-portfolio-d7953.containers.snapdeploy.app/admin/login |
+| Akun Demo   | `admin@demo.com` / `asdf1234` (read-only)                            |
+
+> **Catatan:** paket gratis menidurkan container setelah 15 menit tanpa trafik. Kunjungan pertama setelah idle dapat membutuhkan sekitar 60–90 detik untuk membangunkan container; permintaan berikutnya berjalan cepat.
+>
+> Akun demo bersifat **read-only**: dashboard admin dapat dilihat, tetapi aksi tambah, ubah, hapus, Trash, dan Messages dinonaktifkan.
 
 ## Deskripsi Proyek
 
@@ -498,6 +513,8 @@ Aplikasi menyediakan akun demo khusus untuk kebutuhan pengujian dan penilaian.
 
 Akun demo diaktifkan menggunakan `ENABLE_DEMO_ACCOUNT=true`. Pembatasan akses dilakukan melalui middleware Laravel, sedangkan dashboard menampilkan banner read-only dan menyembunyikan tombol pengelolaan.
 
+Pada deployment Latihan 8, variabel `ENABLE_DEMO_ACCOUNT=true` diatur di dashboard hosting selama masa penilaian, sehingga akun demo dapat dipakai langsung dari URL live.
+
 Password akun administrator asli tidak dicantumkan dalam repository.
 
 ### Halaman Admin
@@ -594,3 +611,150 @@ Proyek sementara yang digunakan selama pengujian telah dihapus secara permanen. 
 Latihan 7 berhasil mengimplementasikan dashboard administrasi proyek berbasis Laravel Sanctum. Fitur utama telah diuji melalui browser dan API, termasuk operasi CRUD, pengelolaan pesan, pembatasan akun demo, serta penanganan autentikasi.
 
 Implementasi telah disimpan pada branch `Lat-7_AdminCRUD` di repository GitHub.
+
+## Latihan 8 — Deployment
+
+### Deskripsi
+
+Pada Latihan 8, website portofolio dipublikasikan ke cloud sehingga dapat diakses publik melalui HTTPS dan terhubung ke database MySQL-compatible di cloud, bukan database lokal.
+
+### Ringkasan Deployment
+
+| Komponen | Keterangan                                                                         |
+| -------- | ---------------------------------------------------------------------------------- |
+| Hosting  | SnapDeploy, paket gratis (container Docker)                                        |
+| Runtime  | PHP 8.4 + Apache; build Docker dua tahap (Node 24 untuk aset Vite, lalu image PHP) |
+| Database | TiDB Cloud Starter, kompatibel MySQL, koneksi TLS (port 4000)                      |
+| HTTPS    | Disediakan platform hosting                                                        |
+| Branch   | `Lat-8_Deployment`                                                                 |
+| URL Live | https://faisal-portfolio-d7953.containers.snapdeploy.app                           |
+
+Alur permintaan:
+
+```text
+Browser --HTTPS--> edge SnapDeploy --> container (Apache + Laravel) --TLS--> TiDB Cloud
+```
+
+### Pemilihan Platform
+
+Layanan dipilih dengan syarat **gratis tanpa kartu kredit**. Render meminta verifikasi kartu, Fly.io tidak lagi memiliki paket gratis, dan paket MySQL gratis Aiven sudah dihentikan. SnapDeploy (hosting) dan TiDB Cloud Starter (database) memenuhi syarat tersebut.
+
+### Konfigurasi Produksi
+
+Seluruh variabel diatur di dashboard hosting. Nilai rahasia tidak pernah disimpan di repository.
+
+| Variabel                     | Nilai / Keterangan                                              |
+| ---------------------------- | --------------------------------------------------------------- |
+| `APP_ENV`                    | `production`                                                    |
+| `APP_DEBUG`                  | `false`                                                         |
+| `APP_URL`                    | URL live (juga menjadi satu-satunya origin yang diizinkan CORS) |
+| `APP_KEY`                    | Dibuat khusus produksi, diisi di dashboard hosting              |
+| `DB_CONNECTION`              | `mysql`                                                         |
+| `DB_HOST`, `DB_PORT`         | Host TiDB Cloud, port `4000`                                    |
+| `DB_USERNAME`, `DB_PASSWORD` | Kredensial TiDB, diisi di dashboard hosting                     |
+| `MYSQL_ATTR_SSL_CA`          | `/etc/ssl/certs/ca-certificates.crt` (TiDB mewajibkan TLS)      |
+| `SESSION_DRIVER`             | `cookie`                                                        |
+| `CACHE_STORE`                | `database`                                                      |
+| `LOG_CHANNEL`                | `stderr` (log tampil di panel Logs hosting)                     |
+| `ENABLE_DEMO_ACCOUNT`        | `true` selama masa penilaian                                    |
+
+Variabel untuk layanan yang tidak dipakai (Redis, Memcached, S3) diisi nilai pengganti karena platform mewajibkan semua variabel dari `.env.example` terisi. Aplikasi tidak menggunakan layanan tersebut.
+
+Database produksi diisi dari komputer lokal dengan `php artisan migrate --seed --force --env=tidb`. File `.env.tidb` berisi kredensial, tidak pernah di-commit, dan dikecualikan oleh `.gitignore` serta `.dockerignore`.
+
+### Pengerasan Keamanan
+
+- `APP_DEBUG=false`, sehingga error tidak menampilkan stack trace kepada pengunjung.
+- Document root Apache adalah `public/`, sehingga `/.env` tidak dapat dijangkau (hasil: 404).
+- File `.env` dan `.env.*` tidak masuk ke repository maupun image Docker.
+- CORS tidak memakai `*`; `allowed_origins` hanya berisi `APP_URL` (`config/cors.php`). Pengujian lintas-origin secara langsung belum dilakukan.
+- `URL::forceScheme('https')` pada production dan `trustProxies` agar HTTPS serta IP klien terbaca benar di belakang proxy hosting (penting untuk `throttle`).
+- Cache konfigurasi, route, dan view dibangun saat container mulai (`docker/entrypoint.sh`), setelah variabel lingkungan tersedia.
+- Aset frontend dibangun untuk produksi (`npm run build`) di dalam image Docker.
+
+### Optimasi Performa
+
+Pengukuran awal menunjukkan waktu respons server (TTFB) sekitar 2,5 detik, sedangkan halaman `/up` yang tidak memakai database hanya sekitar 0,6 detik. Selisihnya berasal dari koneksi ke database remote.
+
+Perbaikan yang dilakukan:
+
+1. Profil di beranda disimpan di cache file selama 10 menit (`Cache::store('file')->remember(...)` pada `HomeController`), sehingga sebagian besar permintaan tidak menyentuh database.
+2. Google Fonts dimuat tanpa memblokir render (`media="print"` dengan `onload`).
+
+Hasilnya TTFB beranda turun menjadi sekitar 0,9 detik.
+
+### Hasil Lighthouse (Mobile)
+
+| Alat                               | Performance | Accessibility | Best Practices | SEO |
+| ---------------------------------- | ----------- | ------------- | -------------- | --- |
+| Chrome DevTools (sebelum optimasi) | 84–87       | 92            | 81             | 66  |
+| Chrome DevTools (iPhone 16)        | 92–93       | 92            | 81\*           | 66  |
+| PageSpeed Insights                 | 98          | 92            | 100            | 66  |
+
+\* Pada pengukuran DevTools lokal, Best Practices turun karena satu peringatan API usang (`StorageType.persistent`) yang berasal dari skrip yang disisipkan jaringan edge penyedia hosting (`/cdn-cgi/challenge-platform/`), bukan dari kode aplikasi. PageSpeed Insights, yang menguji dari server Google, melaporkan 100. Temuan keamanan lain pada laporan (CSP, HSTS, COOP) berstatus _Unscored_ dan tidak memengaruhi skor.
+
+### Hasil Pengujian Produksi
+
+| Pengujian                                                                | Hasil |
+| ------------------------------------------------------------------------ | ----- |
+| Beranda tampil lengkap dengan CSS, 4 proyek, dan 15 teknologi dari TiDB  | PASS  |
+| Halaman dimuat melalui HTTPS (audit _Uses HTTPS_ lulus)                  | PASS  |
+| Formulir kontak menyimpan pesan, tampil di tab Messages admin            | PASS  |
+| Login admin asli, tombol pengelolaan proyek tampil                       | PASS  |
+| Login akun demo, banner read-only tampil, tombol pengelolaan tersembunyi | PASS  |
+| `/.env` menghasilkan 404                                                 | PASS  |
+| Rute yang tidak ada menghasilkan 404 bersih tanpa stack trace            | PASS  |
+| `/api/projects` menghasilkan JSON empat proyek                           | PASS  |
+| `/up` menghasilkan "Application up"                                      | PASS  |
+
+### Kendala dan Solusi
+
+| Kendala                                                                             | Solusi                                                                                  |
+| ----------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------- |
+| Paket gratis hanya mengizinkan Dockerfile dengan maksimal 2 tahap build             | Tahap `vendor` digabung ke tahap runtime; Composer disalin dari image `composer:2`.     |
+| Platform mendeteksi proyek sebagai Node.js karena ada `package.json`                | `Dockerfile Path` diisi eksplisit dan _Start Command_ diatur `sh docker/entrypoint.sh`. |
+| Apache mengabaikan `public/.htaccess` secara bawaan                                 | `AllowOverride All` ditulis saat container mulai pada `docker/entrypoint.sh`.           |
+| Platform menolak deploy karena `REDIS_HOST` dan `MEMCACHED_HOST` bernilai localhost | Diganti nama host pengganti, karena aplikasi tidak memakai Redis maupun Memcached.      |
+| Halaman utama error 500 setelah container berjalan                                  | Variabel `DB_CONNECTION` belum terbaca sehingga Laravel memakai SQLite; diatur `mysql`. |
+| MySQL gratis Aiven sudah dihentikan                                                 | Database dipindahkan ke TiDB Cloud Starter dengan koneksi TLS.                          |
+| TTFB sekitar 2,5 detik                                                              | Cache profil beranda dan font non-blocking (lihat Optimasi Performa).                   |
+
+### Keterbatasan
+
+- Container tidur setelah 15 menit tanpa trafik. Kunjungan pertama setelah idle dapat memakan sekitar 60–90 detik.
+- Paket gratis tidak memiliki disk persisten. Data disimpan di TiDB, sedangkan gambar aplikasi dibawa dalam image Docker.
+- Paket gratis dibatasi 5 deploy per 12 jam (build gagal ikut dihitung), sehingga Auto Deploy dimatikan dan deploy dipicu secara terkontrol.
+- Akun demo bersifat read-only dan diaktifkan melalui `ENABLE_DEMO_ACCOUNT=true` selama masa penilaian.
+- Custom domain tidak digunakan karena membutuhkan paket berbayar.
+
+### Dokumentasi Screenshot
+
+**Situs live dengan HTTPS**
+
+![Situs live](docs/screenshots/lat8-live-site.png)
+
+**Dashboard hosting (status, branch, domain)**
+
+![Dashboard hosting](docs/screenshots/lat8-hosting-dashboard.png)
+
+**Pengaturan container (repository, branch `Lat-8_Deployment`, status Active)**
+
+![Pengaturan container](docs/screenshots/lat8-hosting-branch.png)
+
+**`/.env` menghasilkan 404**
+
+![.env 404](docs/screenshots/lat8-env-404.png)
+
+**Lighthouse (PageSpeed Insights, Mobile)**
+
+![Lighthouse](docs/screenshots/lat8-lighthouse.png)
+
+**Lighthouse (Chrome DevTools, iPhone 16)**
+
+![Lighthouse DevTools](docs/screenshots/lat8-lighthouse-devtools.png)
+
+### Kesimpulan
+
+Latihan 8 berhasil mempublikasikan portofolio ke cloud melalui HTTPS dengan database TiDB Cloud, konfigurasi produksi yang aman, dan akun demo read-only untuk penilaian. Skor Lighthouse mobile mencapai Performance 92–98 dan Accessibility 92, dengan Best Practices 100 pada PageSpeed Insights.
+
+Implementasi disimpan pada branch `Lat-8_Deployment` di repository GitHub.
