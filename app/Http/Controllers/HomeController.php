@@ -3,12 +3,14 @@
 namespace App\Http\Controllers;
 
 use App\Models\Profile;
+use Illuminate\Support\Facades\Cache;
 
 class HomeController extends Controller
 {
     public function __invoke()
     {
-        $model = Profile::first();
+        // Cache the profile on local disk so most requests skip the remote database.
+$model = Cache::store('file')->remember('home.profile', 600, fn () => Profile::first());
 
         // Hero settings (roles, tagline) come from config; name, photo, bio, and location come from the database.
         $profile = config('portfolio.profile');
